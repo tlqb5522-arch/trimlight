@@ -1,0 +1,31 @@
+{
+	"schemaVersion": 1,
+	"id": "trimlight",
+	"version": "${version}",
+	"name": "Trimlight",
+	"description": "Armor trims glow and every trim pattern has its own ability. Trang trí giáp phát sáng, mỗi mẫu có khả năng riêng.",
+	"authors": ["AloneFriend"],
+	"license": "MIT",
+	"icon": "assets/trimlight/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["com.tranquoc.trimlight.Trimlight"],
+		"client": ["com.tranquoc.trimlight.client.TrimlightClient"]
+	},
+	"mixins": [
+		"trimlight.mixins.json",
+		{
+			"config": "trimlight.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~${minecraft_version}",
+		"java": ">=25",
+		"fabric-api": ">=${fabric_api_min}"
+	},
+	"suggests": {
+		"soulfellow": "*"
+	}
+}

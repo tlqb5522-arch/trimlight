@@ -1,0 +1,14 @@
+{
+	"required": true,
+	"package": "com.tranquoc.trimlight.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"AvatarRendererMixin",
+		"EquipmentLayerRendererMixin",
+		"LocalPlayerMixin",
+		"MinecraftMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

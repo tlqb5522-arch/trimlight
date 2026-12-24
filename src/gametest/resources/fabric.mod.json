@@ -1,0 +1,10 @@
+{
+	"schemaVersion": 1,
+	"id": "trimlight-test",
+	"version": "1.0.0",
+	"name": "Trimlight tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-gametest": ["com.tranquoc.trimlight.test.TrimlightGameTest"]
+	}
+}

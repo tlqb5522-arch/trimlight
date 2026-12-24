@@ -1,0 +1,5 @@
+/gradlew        text eol=lf
+*.bat           text eol=crlf
+
+# Riêng từng phiên bản Minecraft: khi merge giữ bản của nhánh hiện tại (git config merge.ours.driver true).
+mc.properties merge=ours
