@@ -6,9 +6,12 @@
 		"AvatarRendererMixin",
 		"CameraMixin",
 		"EntityEyeMixin",
+		"EntityRendererMixin",
 		"EquipmentLayerRendererMixin",
 		"LocalPlayerMixin",
-		"MinecraftMixin"
+		"MinecraftMixin",
+		"RenderSectionRegionMixin",
+		"SodiumLevelSliceMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

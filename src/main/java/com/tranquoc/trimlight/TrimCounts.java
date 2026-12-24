@@ -11,7 +11,7 @@ import org.jspecify.annotations.Nullable;
 
 /** Đếm số món giáp cùng mẫu trang trí đang mặc. */
 public final class TrimCounts {
-	private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+	public static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
 	private TrimCounts() {
 	}

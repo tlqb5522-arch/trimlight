@@ -81,7 +81,7 @@ public final class TrimGlow {
 		);
 	}
 
-	private static float strength(Holder<TrimMaterial> material, TrimlightConfig.Glow config) {
+	static float strength(Holder<TrimMaterial> material, TrimlightConfig.Glow config) {
 		return material.unwrapKey()
 			.map(key -> config.strength.get("minecraft".equals(key.identifier().getNamespace()) ? key.identifier().getPath() : key.identifier().toString()))
 			.orElse(config.defaultStrength);

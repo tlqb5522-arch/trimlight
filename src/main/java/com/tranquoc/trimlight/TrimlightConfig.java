@@ -30,6 +30,9 @@ public final class TrimlightConfig {
 		public boolean fullSetPulse = true;
 		public float pulseDepth = 0.25F;
 		public int pulseTicks = 60;
+		/** Chiếu sáng 1 ô quanh người mặc; lightLevel là mức sáng (0–15) khi đủ 4 món vật liệu sáng nhất. */
+		public boolean lightAround = true;
+		public int lightLevel = 14;
 	}
 
 	public static final class Hud {

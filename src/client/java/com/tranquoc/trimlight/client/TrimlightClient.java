@@ -16,6 +16,7 @@ public final class TrimlightClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(TrimPayloads.Targets.TYPE, (payload, context) -> ClientPerks.targets = payload.ids());
 		ClientPlayNetworking.registerGlobalReceiver(TrimPayloads.Respawn.TYPE, (payload, context) -> ClientPerks.respawn = payload.pos());
 		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> ClientPerks.reset());
+		ClientTickEvents.END_CLIENT_TICK.register(TrimAura::clientTick);
 		ClientTickEvents.END_CLIENT_TICK.register(ClientPerks::clientTick);
 		ItemTooltipCallback.EVENT.register(TrimTooltip::append);
 		HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, Trimlight.id("hud"), TrimHud::extract);
