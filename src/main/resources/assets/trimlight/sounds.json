@@ -1,0 +1,65 @@
+{
+	"air_jump": {
+		"subtitle": "subtitles.trimlight.air_jump",
+		"sounds": [
+			{
+				"name": "minecraft:entity.phantom.flap",
+				"type": "event"
+			}
+		]
+	},
+	"sand_sink": {
+		"subtitle": "subtitles.trimlight.sand_sink",
+		"sounds": [
+			{
+				"name": "minecraft:block.sand.step",
+				"type": "event"
+			}
+		]
+	},
+	"sentry_block": {
+		"subtitle": "subtitles.trimlight.sentry_block",
+		"sounds": [
+			{
+				"name": "minecraft:item.shield.block",
+				"type": "event"
+			}
+		]
+	},
+	"ward_shield": {
+		"subtitle": "subtitles.trimlight.ward_shield",
+		"sounds": [
+			{
+				"name": "minecraft:entity.warden.heartbeat",
+				"type": "event"
+			}
+		]
+	},
+	"vex_phase": {
+		"subtitle": "subtitles.trimlight.vex_phase",
+		"sounds": [
+			{
+				"name": "minecraft:entity.vex.ambient",
+				"type": "event"
+			}
+		]
+	},
+	"bolt_charged": {
+		"subtitle": "subtitles.trimlight.bolt_charged",
+		"sounds": [
+			{
+				"name": "minecraft:item.trident.thunder",
+				"type": "event"
+			}
+		]
+	},
+	"bolt_strike": {
+		"subtitle": "subtitles.trimlight.bolt_strike",
+		"sounds": [
+			{
+				"name": "minecraft:item.trident.thunder",
+				"type": "event"
+			}
+		]
+	}
+}

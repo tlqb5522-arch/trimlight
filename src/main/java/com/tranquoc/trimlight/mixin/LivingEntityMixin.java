@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -40,6 +41,8 @@ public abstract class LivingEntityMixin implements TrimState.Holder {
 		LivingEntity self = (LivingEntity) (Object) this;
 		if (self.level() instanceof ServerLevel level) {
 			TrimPerks.tick(self, level);
+		} else if (self instanceof Player player) {
+			TrimPerks.tickSinkAnimation(player);
 		}
 	}
 

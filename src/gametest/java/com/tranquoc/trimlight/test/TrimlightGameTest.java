@@ -66,7 +66,6 @@ public class TrimlightGameTest {
 
 	@GameTest
 	public void effectImmunity(GameTestHelper helper) {
-		immune(helper, TrimKind.DUNE, 2, MobEffects.HUNGER);
 		immune(helper, TrimKind.TIDE, 2, MobEffects.MINING_FATIGUE);
 		immune(helper, TrimKind.WARD, 2, MobEffects.DARKNESS);
 		immune(helper, TrimKind.SPIRE, 2, MobEffects.LEVITATION);
@@ -101,6 +100,7 @@ public class TrimlightGameTest {
 		peaceful(helper, helper.spawn(EntityTypes.HOGLIN, new BlockPos(1, 1, 1)), TrimKind.SNOUT, 4);
 		peaceful(helper, helper.spawn(EntityTypes.PHANTOM, new BlockPos(1, 1, 1)), TrimKind.VEX, 2);
 		peaceful(helper, helper.spawn(EntityTypes.VEX, new BlockPos(1, 1, 1)), TrimKind.VEX, 2);
+		peaceful(helper, helper.spawn(EntityTypes.HUSK, new BlockPos(1, 1, 1)), TrimKind.DUNE, 2);
 		helper.succeed();
 	}
 
@@ -272,14 +272,18 @@ public class TrimlightGameTest {
 		player.setOnGround(true);
 		player.setShiftKeyDown(true);
 		LivingEntity zombie = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(2, 1, 5));
-		for (int i = 0; i < 40; i++) {
+		for (int i = 0; i < 12; i++) {
+			TrimPerks.tick(player, helper.getLevel());
+		}
+		helper.assertTrue(TrimState.of(player).sinking && !TrimState.of(player).buried, "Phải đang chìm dần, chưa vùi hẳn");
+		for (int i = 0; i < 28; i++) {
 			TrimPerks.tick(player, helper.getLevel());
 		}
 		helper.assertTrue(TrimState.of(player).buried, "Phải đang vùi mình");
 		helper.assertTrue(player.getVisibilityPercent(helper.getLevel(), zombie) == 0.0, "Quái không được thấy từ xa");
 		player.setShiftKeyDown(false);
 		TrimPerks.tick(player, helper.getLevel());
-		helper.assertTrue(!TrimState.of(player).buried, "Đứng dậy phải hết vùi");
+		helper.assertTrue(!TrimState.of(player).buried && !TrimState.of(player).sinking, "Đứng dậy phải hết vùi");
 		helper.succeed();
 	}
 }

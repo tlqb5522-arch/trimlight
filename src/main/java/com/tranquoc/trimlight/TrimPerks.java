@@ -15,7 +15,6 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
@@ -60,6 +59,9 @@ import org.jspecify.annotations.Nullable;
 
 /** Khả năng của 18 mẫu trang trí giáp (phần chạy ở máy chủ và phần dùng chung). */
 public final class TrimPerks {
+	/** Đứng yên bao lâu thì bắt đầu lún (tick). */
+	private static final int SINK_DELAY = 5;
+
 	private TrimPerks() {
 	}
 
@@ -201,17 +203,40 @@ public final class TrimPerks {
 			&& state.lastPos.distanceToSqr(entity.position()) < 1.0E-4
 			&& isSand(entity);
 		state.stillTicks = still ? state.stillTicks + 1 : 0;
+		boolean sinking = still && state.stillTicks >= SINK_DELAY;
 		boolean buried = still && state.stillTicks >= abilities().duneBuryTicks;
-		if (buried != state.buried) {
-			state.buried = buried;
-			entity.setAttached(Trimlight.BURIED, buried ? Boolean.TRUE : null);
-			BlockState sand = level.getBlockState(entity.getOnPos());
-			level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, sand), entity.getX(), entity.getY() + 0.2, entity.getZ(), 30, 0.4, 0.1, 0.4, 0.1);
+		if (sinking != state.sinking) {
+			state.sinking = sinking;
+			entity.setAttached(Trimlight.SINKING, sinking ? Boolean.TRUE : null);
+			if (!sinking) {
+				sandBurst(entity, level, 20);
+			}
 		}
+		if (sinking && !buried && state.stillTicks % 5 == 0) {
+			sandBurst(entity, level, 8);
+		}
+		state.buried = buried;
 		if (buried && state.stillTicks % 10 == 0) {
 			for (Mob mob : level.getEntitiesOfClass(Mob.class, entity.getBoundingBox().inflate(32.0), mob -> mob.getTarget() == entity)) {
 				forget(mob);
 			}
+		}
+	}
+
+	private static void sandBurst(LivingEntity entity, ServerLevel level, int count) {
+		BlockState sand = level.getBlockState(entity.getOnPos());
+		level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, sand), entity.getX(), entity.getY() + 0.1, entity.getZ(), count, 0.35, 0.05, 0.35, 0.05);
+		level.playSound(null, entity.blockPosition(), TrimSounds.SAND_SINK, entity.getSoundSource(), 0.5F, 0.7F + level.getRandom().nextFloat() * 0.2F);
+	}
+
+	/** Máy chơi: chìm dần trong lúc chờ vùi mình, đứng dậy thì trồi lên nhanh. */
+	public static void tickSinkAnimation(Player player) {
+		TrimState state = TrimState.of(player);
+		state.sinkOld = state.sink;
+		if (player.getAttachedOrElse(Trimlight.SINKING, false)) {
+			state.sink = Math.min(1.0F, state.sink + 1.0F / Math.max(1, abilities().duneBuryTicks - SINK_DELAY));
+		} else if (state.sink > 0.0F) {
+			state.sink = Math.max(0.0F, state.sink - 1.0F / 6.0F);
 		}
 	}
 
@@ -266,7 +291,7 @@ public final class TrimPerks {
 			stun(mob, a.wardStunTicks);
 		}
 		level.sendParticles(ParticleTypes.SCULK_SOUL, entity.getX(), entity.getY() + 0.5, entity.getZ(), 40, 1.5, 0.5, 1.5, 0.05);
-		level.playSound(null, entity.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, entity.getSoundSource(), 1.5F, 1.2F);
+		level.playSound(null, entity.blockPosition(), TrimSounds.WARD_SHIELD, entity.getSoundSource(), 1.5F, 1.2F);
 	}
 
 	private static void sendRespawn(ServerPlayer player, ServerLevel level, TrimState state) {
@@ -309,7 +334,7 @@ public final class TrimPerks {
 		state.sprintTicks = entity.isSprinting() ? state.sprintTicks + 1 : 0;
 		if (state.sprintTicks >= abilities().boltChargeTicks) {
 			if (now >= state.chargedUntil) {
-				level.playSound(null, entity.blockPosition(), SoundEvents.TRIDENT_THUNDER.value(), entity.getSoundSource(), 0.15F, 2.0F);
+				level.playSound(null, entity.blockPosition(), TrimSounds.BOLT_CHARGED, entity.getSoundSource(), 0.15F, 2.0F);
 			}
 			state.chargedUntil = now + 200;
 		}
@@ -393,7 +418,7 @@ public final class TrimPerks {
 		}
 		if (now >= state.sentryReady && victim.damageCooldownTime <= 10 && count(victim, TrimKind.SENTRY) >= 4 && isBehind(victim, source)) {
 			state.sentryReady = now + abilities().sentryBlockCooldown;
-			level.playSound(null, victim.blockPosition(), SoundEvents.SHIELD_BLOCK.value(), victim.getSoundSource(), 1.0F, 0.9F);
+			level.playSound(null, victim.blockPosition(), TrimSounds.SENTRY_BLOCK, victim.getSoundSource(), 1.0F, 0.9F);
 			level.sendParticles(ParticleTypes.CRIT, victim.getX(), victim.getY(0.6), victim.getZ(), 12, 0.3, 0.3, 0.3, 0.2);
 			return false;
 		}
@@ -424,7 +449,7 @@ public final class TrimPerks {
 				state.phaseReady = now + abilities().vexCooldown;
 				victim.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, abilities().vexPhaseTicks, 0, false, false));
 				level.sendParticles(ParticleTypes.SOUL, victim.getX(), victim.getY(0.5), victim.getZ(), 12, 0.3, 0.6, 0.3, 0.02);
-				level.playSound(null, victim.blockPosition(), SoundEvents.VEX_AMBIENT, victim.getSoundSource(), 0.7F, 1.4F);
+				level.playSound(null, victim.blockPosition(), TrimSounds.VEX_PHASE, victim.getSoundSource(), 0.7F, 1.4F);
 			}
 		}
 		if (attacker instanceof LivingEntity striker && TrimCounts.eligible(striker) && source.getDirectEntity() == striker) {
@@ -435,7 +460,7 @@ public final class TrimPerks {
 				state.sprintTicks = 0;
 				stun(victim, abilities().boltStunTicks);
 				level.sendParticles(ParticleTypes.ELECTRIC_SPARK, victim.getX(), victim.getY(0.5), victim.getZ(), 30, 0.4, 0.6, 0.4, 0.3);
-				level.playSound(null, victim.blockPosition(), SoundEvents.TRIDENT_THUNDER.value(), striker.getSoundSource(), 0.4F, 1.8F);
+				level.playSound(null, victim.blockPosition(), TrimSounds.BOLT_STRIKE, striker.getSoundSource(), 0.4F, 1.8F);
 			}
 		}
 	}
@@ -445,9 +470,7 @@ public final class TrimPerks {
 	public static boolean isImmune(LivingEntity entity, Holder<MobEffect> effect) {
 		TrimKind kind;
 		int need = 2;
-		if (effect.is(MobEffects.HUNGER)) {
-			kind = TrimKind.DUNE;
-		} else if (effect.is(MobEffects.MINING_FATIGUE)) {
+		if (effect.is(MobEffects.MINING_FATIGUE)) {
 			kind = TrimKind.TIDE;
 		} else if (effect.is(MobEffects.DARKNESS)) {
 			kind = TrimKind.WARD;
@@ -466,7 +489,6 @@ public final class TrimPerks {
 	}
 
 	private static void clearImmuneEffects(LivingEntity entity, int[] counts) {
-		clear(entity, MobEffects.HUNGER, counts[TrimKind.DUNE.ordinal()] >= 2);
 		clear(entity, MobEffects.MINING_FATIGUE, counts[TrimKind.TIDE.ordinal()] >= 2);
 		clear(entity, MobEffects.DARKNESS, counts[TrimKind.WARD.ordinal()] >= 2);
 		clear(entity, MobEffects.LEVITATION, counts[TrimKind.SPIRE.ordinal()] >= 2);
@@ -506,6 +528,9 @@ public final class TrimPerks {
 			need = 4;
 		} else if (type == EntityTypes.PHANTOM || type == EntityTypes.VEX) {
 			kind = TrimKind.VEX;
+			need = 2;
+		} else if (type == EntityTypes.HUSK) {
+			kind = TrimKind.DUNE;
 			need = 2;
 		} else {
 			return false;
@@ -586,7 +611,7 @@ public final class TrimPerks {
 		player.resetFallDistance();
 		ServerLevel level = player.level();
 		level.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY(), player.getZ(), 12, 0.3, 0.05, 0.3, 0.02);
-		level.playSound(null, player.blockPosition(), SoundEvents.BREEZE_JUMP, player.getSoundSource(), 0.5F, 1.4F);
+		level.playSound(null, player.blockPosition(), TrimSounds.AIR_JUMP, player.getSoundSource(), 0.6F, 1.5F);
 	}
 
 	public static void glide(ServerPlayer player, boolean gliding) {

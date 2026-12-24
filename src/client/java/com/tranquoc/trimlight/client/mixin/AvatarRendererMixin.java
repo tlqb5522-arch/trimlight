@@ -1,8 +1,8 @@
 package com.tranquoc.trimlight.client.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import com.tranquoc.trimlight.Trimlight;
 import com.tranquoc.trimlight.client.ClientPerks;
+import com.tranquoc.trimlight.client.SinkView;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.world.entity.Avatar;
@@ -19,15 +19,16 @@ public abstract class AvatarRendererMixin {
 		at = @At("TAIL")
 	)
 	private void trimlight$extract(Avatar entity, AvatarRenderState state, float partialTicks, CallbackInfo ci) {
-		state.setData(ClientPerks.BURIED, entity.getAttachedOrElse(Trimlight.BURIED, false));
+		state.setData(ClientPerks.SINK_DEPTH, SinkView.depth(entity, partialTicks));
 	}
 
-	/** Đụn cát: vẽ người lún xuống cát, chỉ còn hở đầu. */
+	/** Đụn cát: vẽ người chìm dần xuống cát, cuối cùng chỉ còn hở đầu. */
 	@ModifyReturnValue(
 		method = "getRenderOffset(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)Lnet/minecraft/world/phys/Vec3;",
 		at = @At("RETURN")
 	)
 	private Vec3 trimlight$sink(Vec3 offset, AvatarRenderState state) {
-		return Boolean.TRUE.equals(state.getData(ClientPerks.BURIED)) ? offset.add(0.0, -0.95 * state.scale, 0.0) : offset;
+		Double depth = state.getData(ClientPerks.SINK_DEPTH);
+		return depth == null || depth == 0.0 ? offset : offset.subtract(0.0, depth, 0.0);
 	}
 }

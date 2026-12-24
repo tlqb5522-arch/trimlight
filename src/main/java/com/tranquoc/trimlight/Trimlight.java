@@ -20,9 +20,9 @@ public final class Trimlight implements ModInitializer {
 	public static final Logger LOGGER = LoggerFactory.getLogger("Trimlight");
 	public static final TagKey<EntityType<?>> STUN_IMMUNE = TagKey.create(Registries.ENTITY_TYPE, id("stun_immune"));
 
-	/** Đụn cát: đang vùi mình trong cát (đồng bộ để máy chơi vẽ người lún xuống). */
-	public static final AttachmentType<Boolean> BURIED = AttachmentRegistry.create(
-		id("buried"), builder -> builder.syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all())
+	/** Đụn cát: đang lún xuống hoặc đã vùi mình (đồng bộ để máy chơi vẽ chìm dần). */
+	public static final AttachmentType<Boolean> SINKING = AttachmentRegistry.create(
+		id("sinking"), builder -> builder.syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all())
 	);
 
 	public static Identifier id(String path) {
@@ -32,6 +32,7 @@ public final class Trimlight implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		TrimlightConfig.load();
+		TrimSounds.init();
 		TrimPayloads.register();
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register(TrimPerks::allowDamage);
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> TrimPerks.afterDamage(entity, source, taken));

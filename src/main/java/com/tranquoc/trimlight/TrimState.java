@@ -17,7 +17,11 @@ public final class TrimState {
 	public long chargedUntil;
 	public int sprintTicks;
 	public int stillTicks;
+	public boolean sinking;
 	public boolean buried;
+	/** Chỉ ở máy chơi: độ lún 0–1 của tick này và tick trước. */
+	public float sink;
+	public float sinkOld;
 	public boolean usedAirJump;
 	public boolean gliding;
 	public @Nullable Vec3 lastPos;

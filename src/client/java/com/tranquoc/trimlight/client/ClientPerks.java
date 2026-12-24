@@ -18,7 +18,7 @@ import org.jspecify.annotations.Nullable;
 
 /** Phần khả năng chạy ở máy chơi: nhảy lần hai, lượn, nhìn viền, dữ liệu cho HUD. */
 public final class ClientPerks {
-	public static final RenderStateDataKey<Boolean> BURIED = RenderStateDataKey.create(() -> "trimlight buried");
+	public static final RenderStateDataKey<Double> SINK_DEPTH = RenderStateDataKey.create(() -> "trimlight sink depth");
 
 	/** Tốc độ rơi khi lượn và gia tốc theo hướng nhìn. */
 	private static final double GLIDE_FALL = -0.12;
