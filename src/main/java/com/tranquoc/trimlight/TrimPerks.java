@@ -84,6 +84,9 @@ public final class TrimPerks {
 			return;
 		}
 		TrimState state = TrimState.of(entity);
+		if (entity instanceof ServerPlayer player) {
+			tickShared(player, level, state);
+		}
 		int[] counts = TrimCounts.all(entity);
 		if (counts == null) {
 			if (!state.active) {
@@ -104,19 +107,12 @@ public final class TrimPerks {
 			state.usedAirJump = false;
 			state.gliding = false;
 		}
-		tickSentry(entity, level, state, counts[TrimKind.SENTRY.ordinal()]);
 		tickDune(entity, level, state, counts[TrimKind.DUNE.ordinal()]);
-		if (counts[TrimKind.COAST.ordinal()] >= 4 && now % 20 == 0 && entity instanceof ServerPlayer player) {
-			revealSunkenChests(player, level);
-		}
 		if (counts[TrimKind.TIDE.ordinal()] >= 4 && now % abilities().tideHealInterval == 0 && entity.isInWaterOrRain()) {
 			entity.heal(1.0F);
 		}
 		if (counts[TrimKind.WARD.ordinal()] >= 4) {
 			tickWard(entity, level, state, now);
-		}
-		if (counts[TrimKind.WAYFINDER.ordinal()] >= 4 && now % 20 == 0 && entity instanceof ServerPlayer player) {
-			sendRespawn(player, level, state);
 		}
 		if (counts[TrimKind.RAISER.ordinal()] >= 2 && now % 20 == 0) {
 			growBabies(entity, level);
@@ -128,9 +124,27 @@ public final class TrimPerks {
 				}
 			}
 		}
+		if (!(entity instanceof Player)) {
+			TrimCompanions.tickFall(entity, level, state, counts[TrimKind.SPIRE.ordinal()], counts[TrimKind.FLOW.ordinal()]);
+		}
 		tickFlow(entity, level, state, counts[TrimKind.FLOW.ordinal()], now);
 		tickBolt(entity, level, state, counts[TrimKind.BOLT.ordinal()], now);
 		state.lastPos = entity.position();
+	}
+
+	/** Khả năng hiện trên màn hình người chơi: tự mặc, hoặc bạn đồng hành của mình đứng gần mặc. */
+	private static void tickShared(ServerPlayer player, ServerLevel level, TrimState state) {
+		if (player.tickCount % 5 == 0) {
+			tickSentry(player, level, state, TrimCompanions.shared(player, TrimKind.SENTRY));
+		}
+		if (player.tickCount % 20 == 0) {
+			if (TrimCompanions.shared(player, TrimKind.COAST) >= 4) {
+				revealSunkenChests(player, level);
+			}
+			if (TrimCompanions.shared(player, TrimKind.WAYFINDER) >= 4) {
+				sendRespawn(player, level, state);
+			}
+		}
 	}
 
 	private static void updateAttributes(LivingEntity entity, int[] counts) {
@@ -138,7 +152,7 @@ public final class TrimPerks {
 		boolean onSand = counts[TrimKind.DUNE.ordinal()] > 0 && entity.onGround() && isSand(entity);
 		boolean wet = counts[TrimKind.TIDE.ordinal()] > 0 && entity.isInWaterOrRain();
 		int shaper = counts[TrimKind.SHAPER.ordinal()];
-		float reach = shaper >= 4 ? abilities().shaperReachFour : shaper >= 2 ? abilities().shaperReachTwo : 0.0F;
+		float reach = shaperReach(shaper);
 
 		modifier(entity, Attributes.MOVEMENT_SPEED, "dune", onSand ? p.duneSandSpeed * counts[TrimKind.DUNE.ordinal()] : 0, Operation.ADD_MULTIPLIED_TOTAL);
 		modifier(entity, Attributes.MOVEMENT_SPEED, "flow", p.flowSpeed * counts[TrimKind.FLOW.ordinal()], Operation.ADD_MULTIPLIED_TOTAL);
@@ -169,18 +183,19 @@ public final class TrimPerks {
 		}
 	}
 
+	static float shaperReach(int pieces) {
+		return pieces >= 4 ? abilities().shaperReachFour : pieces >= 2 ? abilities().shaperReachTwo : 0.0F;
+	}
+
 	private static boolean isSand(LivingEntity entity) {
 		return entity.level().getBlockState(entity.getOnPos()).is(BlockTags.SAND);
 	}
 
-	private static void tickSentry(LivingEntity entity, ServerLevel level, TrimState state, int count) {
-		if (!(entity instanceof ServerPlayer player) || entity.tickCount % 5 != 0) {
-			return;
-		}
+	private static void tickSentry(ServerPlayer player, ServerLevel level, TrimState state, int count) {
 		List<Integer> ids = List.of();
 		if (count >= 2) {
 			ids = new ArrayList<>();
-			for (Mob mob : level.getEntitiesOfClass(Mob.class, entity.getBoundingBox().inflate(abilities().sentryRange), mob -> mob.isAlive() && mob.getTarget() == entity)) {
+			for (Mob mob : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(abilities().sentryRange), mob -> mob.isAlive() && mob.getTarget() == player)) {
 				ids.add(mob.getId());
 				if (ids.size() >= 32) {
 					break;
@@ -197,7 +212,7 @@ public final class TrimPerks {
 
 	private static void tickDune(LivingEntity entity, ServerLevel level, TrimState state, int count) {
 		boolean still = count >= 4
-			&& entity.isShiftKeyDown()
+			&& (entity.isShiftKeyDown() || !(entity instanceof Player) && TrimCompanions.isWaiting(entity))
 			&& entity.onGround()
 			&& state.lastPos != null
 			&& state.lastPos.distanceToSqr(entity.position()) < 1.0E-4
@@ -230,10 +245,10 @@ public final class TrimPerks {
 	}
 
 	/** Máy chơi: chìm dần trong lúc chờ vùi mình, đứng dậy thì trồi lên nhanh. */
-	public static void tickSinkAnimation(Player player) {
-		TrimState state = TrimState.of(player);
+	public static void tickSinkAnimation(LivingEntity entity) {
+		TrimState state = TrimState.of(entity);
 		state.sinkOld = state.sink;
-		if (player.getAttachedOrElse(Trimlight.SINKING, false)) {
+		if (entity.getAttachedOrElse(Trimlight.SINKING, false)) {
 			state.sink = Math.min(1.0F, state.sink + 1.0F / Math.max(1, abilities().duneBuryTicks - SINK_DELAY));
 		} else if (state.sink > 0.0F) {
 			state.sink = Math.max(0.0F, state.sink - 1.0F / 6.0F);
@@ -331,7 +346,7 @@ public final class TrimPerks {
 			state.chargedUntil = 0;
 			return;
 		}
-		state.sprintTicks = entity.isSprinting() ? state.sprintTicks + 1 : 0;
+		state.sprintTicks = TrimCompanions.isRunning(entity) ? state.sprintTicks + 1 : 0;
 		if (state.sprintTicks >= abilities().boltChargeTicks) {
 			if (now >= state.chargedUntil) {
 				level.playSound(null, entity.blockPosition(), TrimSounds.BOLT_CHARGED, entity.getSoundSource(), 0.15F, 2.0F);
@@ -392,6 +407,14 @@ public final class TrimPerks {
 			for (ServerPlayer host : level.players()) {
 				if (host.distanceToSqr(victim) <= range * range && isAlly(host, victim)) {
 					best = Math.max(best, count(host, TrimKind.HOST));
+				}
+			}
+			if (TrimCompanions.available()) {
+				for (LivingEntity host : level.getEntitiesOfClass(LivingEntity.class, victim.getBoundingBox().inflate(range), TrimCounts::isCompanion)) {
+					int pieces = count(host, TrimKind.HOST);
+					if (pieces > best && isAlly(host, victim)) {
+						best = pieces;
+					}
 				}
 			}
 		}
@@ -557,7 +580,7 @@ public final class TrimPerks {
 
 	public static List<ItemStack> modifyBarter(LivingEntity piglin, List<ItemStack> items) {
 		Player player = piglin.getBrain().getMemory(MemoryModuleType.NEAREST_VISIBLE_PLAYER).orElse(null);
-		if (count(player, TrimKind.SNOUT) < 4 || piglin.getRandom().nextFloat() >= abilities().snoutDoubleBarter) {
+		if (TrimCompanions.shared(player, TrimKind.SNOUT) < 4 || piglin.getRandom().nextFloat() >= abilities().snoutDoubleBarter) {
 			return items;
 		}
 		List<ItemStack> doubled = new ArrayList<>(items);
@@ -585,21 +608,23 @@ public final class TrimPerks {
 	}
 
 	public static float modifyExhaustion(Player player, float amount) {
-		int wayfinder = count(player, TrimKind.WAYFINDER);
-		if (wayfinder == 0) {
-			return amount;
+		return amount * wayfinderFactor(player, player.isSprinting(), player.getKnownMovement().horizontalDistanceSqr() > 1.0E-4);
+	}
+
+	static float wayfinderFactor(LivingEntity entity, boolean running, boolean moving) {
+		int wayfinder = count(entity, TrimKind.WAYFINDER);
+		float factor = 1.0F;
+		if (running) {
+			factor *= 1.0F - perPiece().wayfinderHunger * wayfinder;
 		}
-		if (player.isSprinting()) {
-			amount *= 1.0F - perPiece().wayfinderHunger * wayfinder;
+		if (wayfinder >= 4 && moving) {
+			factor *= 1.0F - abilities().wayfinderHunger;
 		}
-		if (wayfinder >= 4 && player.getKnownMovement().horizontalDistanceSqr() > 1.0E-4) {
-			amount *= 1.0F - abilities().wayfinderHunger;
-		}
-		return amount;
+		return factor;
 	}
 
 	public static int modifyAnvilCost(Player player, int cost) {
-		return cost > 1 && count(player, TrimKind.SHAPER) >= 4 ? Math.max(1, (int) Math.ceil(cost * (1.0 - abilities().shaperAnvil))) : cost;
+		return cost > 1 && TrimCompanions.shared(player, TrimKind.SHAPER) >= 4 ? Math.max(1, (int) Math.ceil(cost * (1.0 - abilities().shaperAnvil))) : cost;
 	}
 
 	public static void airJump(ServerPlayer player) {
@@ -607,11 +632,14 @@ public final class TrimPerks {
 		if (state.usedAirJump || player.onGround() || count(player, TrimKind.SPIRE) < 4) {
 			return;
 		}
+		airJumpEffects(player, player.level(), state);
+	}
+
+	static void airJumpEffects(LivingEntity entity, ServerLevel level, TrimState state) {
 		state.usedAirJump = true;
-		player.resetFallDistance();
-		ServerLevel level = player.level();
-		level.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY(), player.getZ(), 12, 0.3, 0.05, 0.3, 0.02);
-		level.playSound(null, player.blockPosition(), TrimSounds.AIR_JUMP, player.getSoundSource(), 0.6F, 1.5F);
+		entity.resetFallDistance();
+		level.sendParticles(ParticleTypes.CLOUD, entity.getX(), entity.getY(), entity.getZ(), 12, 0.3, 0.05, 0.3, 0.02);
+		level.playSound(null, entity.blockPosition(), TrimSounds.AIR_JUMP, entity.getSoundSource(), 0.6F, 1.5F);
 	}
 
 	public static void glide(ServerPlayer player, boolean gliding) {
@@ -621,13 +649,18 @@ public final class TrimPerks {
 	// ---- Trồng trọt, chăn nuôi ----
 
 	public static void afterBreak(Level level, Player player, BlockPos pos, BlockState state, @Nullable BlockEntity blockEntity) {
-		if (!(level instanceof ServerLevel serverLevel) || player.hasInfiniteMaterials()
-			|| !(state.getBlock() instanceof CropBlock crop) || !crop.isMaxAge(state)) {
+		if (level instanceof ServerLevel serverLevel && !player.hasInfiniteMaterials()) {
+			extraCrop(serverLevel, player, pos, state, blockEntity, player.getMainHandItem());
+		}
+	}
+
+	static void extraCrop(ServerLevel level, LivingEntity farmer, BlockPos pos, BlockState state, @Nullable BlockEntity blockEntity, ItemStack tool) {
+		if (!(state.getBlock() instanceof CropBlock crop) || !crop.isMaxAge(state)) {
 			return;
 		}
-		int raiser = count(player, TrimKind.RAISER);
+		int raiser = count(farmer, TrimKind.RAISER);
 		if (raiser > 0 && level.getRandom().nextFloat() < perPiece().raiserCrops * raiser) {
-			for (ItemStack drop : Block.getDrops(state, serverLevel, pos, blockEntity, player, player.getMainHandItem())) {
+			for (ItemStack drop : Block.getDrops(state, level, pos, blockEntity, farmer, tool)) {
 				if (!drop.isEmpty()) {
 					Block.popResource(level, pos, drop.copyWithCount(1));
 					return;
@@ -638,7 +671,7 @@ public final class TrimPerks {
 
 	public static void maybeTwins(Animal parent, Animal partner, ServerLevel level) {
 		ServerPlayer cause = parent.getLoveCause() != null ? parent.getLoveCause() : partner.getLoveCause();
-		if (count(cause, TrimKind.RAISER) < 4 || level.getRandom().nextFloat() >= abilities().raiserTwins) {
+		if (TrimCompanions.shared(cause, TrimKind.RAISER) < 4 || level.getRandom().nextFloat() >= abilities().raiserTwins) {
 			return;
 		}
 		AgeableMob twin = parent.getBreedOffspring(level, partner);
@@ -655,13 +688,18 @@ public final class TrimPerks {
 		if (host == other) {
 			return false;
 		}
+		if (!(host instanceof Player)) {
+			// Bạn đồng hành mặc: chủ, thú đã thuần và bạn đồng hành khác của chủ
+			Player owner = TrimCompanions.ownerOf(host);
+			return owner != null && (other == owner || !(other instanceof Player) && isAlly(owner, other));
+		}
 		if (other instanceof Player) {
 			return host.getTeam() == null || other.getTeam() == null || host.isAlliedTo(other);
 		}
 		if (other instanceof OwnableEntity ownable && ownable.getOwnerReference() != null) {
 			return ownable.getOwner() == host;
 		}
-		return TrimCounts.isCompanion(other);
+		return TrimCounts.isCompanion(other) && TrimCompanions.isOwner(other, (Player) host, true);
 	}
 
 	private static List<LivingEntity> allies(LivingEntity host, ServerLevel level) {

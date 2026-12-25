@@ -1,5 +1,6 @@
 package com.tranquoc.trimlight.client;
 
+import com.tranquoc.trimlight.TrimCompanions;
 import com.tranquoc.trimlight.TrimCounts;
 import com.tranquoc.trimlight.TrimKind;
 import com.tranquoc.trimlight.TrimlightConfig;
@@ -32,6 +33,9 @@ public final class ClientPerks {
 	private static boolean gliding;
 	private static int airTicks;
 	private static int stillTicks;
+	/** Mình hoặc bạn đồng hành đứng gần mặc đủ bộ; xem lại mỗi nửa giây. */
+	private static boolean sharedEye;
+	public static boolean compass;
 	private static Vec3 lastPos = Vec3.ZERO;
 
 	private ClientPerks() {
@@ -45,6 +49,8 @@ public final class ClientPerks {
 		gliding = false;
 		airTicks = 0;
 		stillTicks = 0;
+		sharedEye = false;
+		compass = false;
 	}
 
 	public static void clientTick(Minecraft minecraft) {
@@ -52,7 +58,11 @@ public final class ClientPerks {
 		if (player == null) {
 			return;
 		}
-		boolean still = player.isShiftKeyDown() && lastPos.distanceToSqr(player.position()) < 1.0E-4 && TrimCounts.count(player, TrimKind.EYE) >= 4;
+		if (player.tickCount % 10 == 0) {
+			sharedEye = TrimCompanions.shared(player, TrimKind.EYE) >= 4;
+			compass = TrimCompanions.shared(player, TrimKind.WAYFINDER) >= 4;
+		}
+		boolean still = player.isShiftKeyDown() && lastPos.distanceToSqr(player.position()) < 1.0E-4 && sharedEye;
 		stillTicks = still ? stillTicks + 1 : 0;
 		lastPos = player.position();
 	}

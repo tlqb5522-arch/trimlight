@@ -1,7 +1,5 @@
 package com.tranquoc.trimlight.client;
 
-import com.tranquoc.trimlight.TrimCounts;
-import com.tranquoc.trimlight.TrimKind;
 import com.tranquoc.trimlight.TrimlightConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -35,7 +33,7 @@ public final class TrimHud {
 				}
 			}
 		}
-		if (config.wayfinderCompass && TrimCounts.count(player, TrimKind.WAYFINDER) >= 4) {
+		if (config.wayfinderCompass && ClientPerks.compass) {
 			int y = graphics.guiHeight() - 12;
 			GlobalPos death = player.getLastDeathLocation().orElse(null);
 			y = compassLine(graphics, minecraft, player, death, "hud.trimlight.death", 0xFFFF9A8A, y);

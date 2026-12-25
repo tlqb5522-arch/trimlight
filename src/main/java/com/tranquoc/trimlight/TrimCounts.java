@@ -6,6 +6,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
 import org.jspecify.annotations.Nullable;
 
@@ -41,13 +42,19 @@ public final class TrimCounts {
 		return count;
 	}
 
+	/** Mẫu của món giáp này nếu khả năng còn bật. */
+	public static @Nullable TrimKind kindOf(ItemStack stack) {
+		ArmorTrim trim = stack.get(DataComponents.TRIM);
+		TrimKind kind = trim == null ? null : TrimKind.of(trim.pattern());
+		return kind != null && TrimlightConfig.get().enabled(kind) ? kind : null;
+	}
+
 	/** Số món của mọi mẫu, theo thứ tự {@link TrimKind#ordinal()}; null nếu không có món nào. */
 	public static int @Nullable [] all(LivingEntity entity) {
 		int[] counts = null;
 		for (EquipmentSlot slot : ARMOR) {
-			ArmorTrim trim = entity.getItemBySlot(slot).get(DataComponents.TRIM);
-			TrimKind kind = trim == null ? null : TrimKind.of(trim.pattern());
-			if (kind != null && TrimlightConfig.get().enabled(kind)) {
+			TrimKind kind = kindOf(entity.getItemBySlot(slot));
+			if (kind != null) {
 				if (counts == null) {
 					counts = new int[TrimKind.ALL.length];
 				}

@@ -12,7 +12,8 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class AbstractBoatMixin {
 	@ModifyExpressionValue(method = "controlBoat", at = @At(value = "CONSTANT", args = "floatValue=0.04F"))
 	private float trimlight$row(float acceleration) {
-		boolean coast = TrimCounts.count(((AbstractBoat) (Object) this).getControllingPassenger(), TrimKind.COAST) >= 2;
+		// Người chèo hoặc người ngồi cùng (bạn đồng hành) mặc đều được
+		boolean coast = ((AbstractBoat) (Object) this).getPassengers().stream().anyMatch(rider -> TrimCounts.count(rider, TrimKind.COAST) >= 2);
 		return coast ? acceleration * (1.0F + TrimlightConfig.get().abilities.coastBoat) : acceleration;
 	}
 }

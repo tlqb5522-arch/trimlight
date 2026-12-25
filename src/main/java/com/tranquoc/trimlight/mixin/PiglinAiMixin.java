@@ -1,7 +1,7 @@
 package com.tranquoc.trimlight.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import com.tranquoc.trimlight.TrimCounts;
+import com.tranquoc.trimlight.TrimCompanions;
 import com.tranquoc.trimlight.TrimKind;
 import com.tranquoc.trimlight.TrimPerks;
 import java.util.List;
@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class PiglinAiMixin {
 	@Inject(method = "angerNearbyPiglins", at = @At("HEAD"), cancellable = true)
 	private static void trimlight$calm(ServerLevel level, Player player, boolean onlyIfTheySeeThePlayer, CallbackInfo ci) {
-		if (TrimCounts.count(player, TrimKind.SNOUT) >= 2) {
+		if (TrimCompanions.shared(player, TrimKind.SNOUT) >= 2) {
 			ci.cancel();
 		}
 	}

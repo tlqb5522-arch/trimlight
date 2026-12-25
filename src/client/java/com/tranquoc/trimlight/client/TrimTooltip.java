@@ -4,8 +4,10 @@ import com.tranquoc.trimlight.TrimCounts;
 import com.tranquoc.trimlight.TrimKind;
 import com.tranquoc.trimlight.TrimlightConfig;
 import java.util.List;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.locale.Language;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -38,6 +40,10 @@ public final class TrimTooltip {
 		line(lines, kind, "piece", worn >= 1);
 		line(lines, kind, "two", worn >= 2);
 		line(lines, kind, "four", worn >= 4);
+		// Có Soulfellow: mẫu nào bạn đồng hành dùng khác người chơi thì ghi thêm
+		if (FabricLoader.getInstance().isModLoaded("soulfellow") && Language.getInstance().has("tooltip.trimlight." + kind.id() + ".companion")) {
+			line(lines, kind, "companion", false);
+		}
 	}
 
 	/** Dòng dài được tách bằng dấu | trong file ngôn ngữ. */
