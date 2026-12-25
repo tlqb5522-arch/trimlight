@@ -19,6 +19,6 @@ public final class TrimlightClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(TrimAura::clientTick);
 		ClientTickEvents.END_CLIENT_TICK.register(ClientPerks::clientTick);
 		ItemTooltipCallback.EVENT.register(TrimTooltip::append);
-		HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, Trimlight.id("hud"), TrimHud::extract);
+		HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, Trimlight.id("hud"), (graphics, delta) -> TrimHud.extract(graphics));
 	}
 }

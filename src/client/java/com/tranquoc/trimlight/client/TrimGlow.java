@@ -6,9 +6,8 @@ import com.tranquoc.trimlight.TrimlightConfig;
 import java.util.function.Function;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
-import net.minecraft.client.renderer.pipeline.RenderPipelines;
-import net.minecraft.client.renderer.pipeline.variant.EntityRenderPipelineVariant;
 import net.minecraft.client.renderer.rendertype.LayeringTransform;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -35,7 +34,8 @@ public final class TrimGlow {
 	private static final Function<Identifier, RenderType> GLOW = Util.memoize(
 		texture -> RenderType.create(
 			"trimlight_glow",
-			RenderSetup.builder(stage -> RenderPipelines.entity(new RenderPipelines.EntityParameters(EntityRenderPipelineVariant.EYES, stage)))
+			RenderSetup.builder(RenderPipelines.EYES)
+				.setOitPipelines(RenderPipelines.OIT_EYES)
 				.withTexture("Sampler0", texture)
 				// Cùng độ lệch với lớp trang trí gốc, nếu không sẽ bị giáp che.
 				.setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING)
