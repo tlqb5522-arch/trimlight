@@ -1,6 +1,7 @@
 package com.tranquoc.trimlight.client;
 
 import com.tranquoc.trimlight.TrimlightConfig;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
@@ -11,7 +12,8 @@ import net.minecraft.world.entity.Entity;
 import org.jspecify.annotations.Nullable;
 
 public final class TrimHud {
-	private static final String[] ARROWS = {"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"};
+	/** Swift Tweaks vẽ hàng giáp bên trái thanh công cụ: màn hình hẹp thì la bàn nhường chỗ, nằm phía trên. */
+	private static final boolean ARMOR_ROW = FabricLoader.getInstance().isModLoaded("swifttweaks");
 	private static final int SENTRY_RADIUS = 34;
 	private static final int SENTRY_COLOR = 0xE0FF4030;
 
@@ -34,7 +36,7 @@ public final class TrimHud {
 			}
 		}
 		if (config.wayfinderCompass && ClientPerks.compass) {
-			int y = graphics.guiHeight() - 12;
+			int y = graphics.guiHeight() - (ARMOR_ROW && graphics.guiWidth() < 620 ? 31 : 12);
 			GlobalPos death = player.getLastDeathLocation().orElse(null);
 			y = compassLine(graphics, minecraft, player, death, "hud.trimlight.death", 0xFFFF9A8A, y);
 			compassLine(graphics, minecraft, player, ClientPerks.respawn, "hud.trimlight.respawn", 0xFFA8F0B0, y);
@@ -57,15 +59,29 @@ public final class TrimHud {
 		graphics.pose().popMatrix();
 	}
 
+	/** Mũi tên vẽ bằng hình, xoay đúng góc. Ký tự mũi tên chéo thì mỗi phông chữ một cỡ. */
+	private static void compassArrow(GuiGraphicsExtractor graphics, int x, int y, float angle, int color) {
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(x, y);
+		graphics.pose().rotate((float) Math.toRadians(angle));
+		for (int row = 0; row < 8; row++) {
+			int half = row / 2 + 1;
+			int notch = Math.max(0, row - 5); // khuyết ở đuôi cho ra dáng mũi tên
+			graphics.fill(-half, row - 4, -notch, row - 3, color);
+			graphics.fill(notch, row - 4, half, row - 3, color);
+		}
+		graphics.pose().popMatrix();
+	}
+
 	private static int compassLine(GuiGraphicsExtractor graphics, Minecraft minecraft, LocalPlayer player, @Nullable GlobalPos target, String key, int color, int y) {
 		if (target == null || !target.dimension().equals(player.level().dimension())) {
 			return y;
 		}
 		double x = target.pos().getX() + 0.5;
 		double z = target.pos().getZ() + 0.5;
-		int arrow = Math.floorMod(Math.round(angleTo(player, x, z) / 45.0F), 8);
 		int distance = (int) Math.sqrt(player.distanceToSqr(x, target.pos().getY(), z));
-		graphics.text(minecraft.font, Component.translatable(key, ARROWS[arrow], distance), 4, y, color);
+		compassArrow(graphics, 8, y + 4, angleTo(player, x, z), color);
+		graphics.text(minecraft.font, Component.translatable(key, distance), 15, y, color);
 		return y - 11;
 	}
 }
